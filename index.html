@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>온라인 2인 슈팅</title>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+<style>
+body { margin:0; overflow:hidden; }
+canvas { background:white; display:block; }
+</style>
+</head>
+
+<body>
+
+<canvas id="game"></canvas>
+
+<script>
+// 🔥 여기에 네 Firebase 코드 넣기
+const firebaseConfig = {
+
+    apiKey: "AIzaSyDRKkj8COVPqCOjk7IJO5KXvhsPl2a32Jo",
+
+    authDomain: "bongdam-6d7ca.firebaseapp.com",
+
+    databaseURL: "https://bongdam-6d7ca-default-rtdb.firebaseio.com",
+
+    projectId: "bongdam-6d7ca",
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+// 방 ID (같이 접속하면 같은 게임)
+const room = "room1";
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+// 플레이어 구분
+let playerId = Math.random().toString(36).substr(2,5);
+
+// 위치
+let player = {x:100,y:200,hp:100};
+let enemy = {x:300,y:200,hp:100};
+
+// 키 입력
+document.addEventListener("touchmove", e=>{
+  player.x = e.touches[0].clientX;
+  player.y = e.touches[0].clientY;
+});
+
+// 내 위치 서버에 전송
+setInterval(()=>{
+  db.ref("rooms/"+room+"/"+playerId).set(player);
+},50);
+
+// 상대 데이터 받기
+db.ref("rooms/"+room).on("value", snapshot=>{
+  let data = snapshot.val();
+  if(!data) return;
+
+  for(let id in data){
+    if(id !== playerId){
+      enemy = data[id];
+    }
+  }
+});
+
+// 그리기
+function loop(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // 나
+  ctx.fillStyle="red";
+  ctx.fillRect(player.x,player.y,40,40);
+
+  // 상대
+  ctx.fillStyle="blue";
+  ctx.fillRect(enemy.x,enemy.y,40,40);
+
+  requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+
+</body>
+</html>
